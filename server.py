@@ -667,7 +667,7 @@ class AIRequest(BaseModel):
     messages: list[AIMessage] = Field(..., min_items=1, max_items=400)
     lang: str = Field("en", max_length=8)          # interface language chosen by the user
     context: str = Field("", max_length=3500)      # the user's current analysis shown in the app (data, not instructions)
-    memory: list = Field(default_factory=list, max_items=20)   # notes kept in THIS phone's browser for this email (data)
+    memory: list[str] = Field(default_factory=list, max_items=20)   # notes kept in THIS phone's browser for this email (data)
 
 
 class StockResearchRequest(BaseModel):
@@ -3872,7 +3872,7 @@ class WorldAIRequest(BaseModel):
     country: str = Field(..., min_length=2, max_length=2)
     lang: str = Field("en", max_length=8)
     context: str = Field("", max_length=3500)
-    memory: list = Field(default_factory=list, max_items=20)
+    memory: list[str] = Field(default_factory=list, max_items=20)
     messages: list[AIMessage] = Field(..., min_items=1, max_items=400)
 
 

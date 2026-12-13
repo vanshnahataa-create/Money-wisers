@@ -1,0 +1,54 @@
+INTERNATIONAL FINANCE — SOFTWARE LICENCE (PROPRIETARY)
+
+Copyright (c) 2026 International Finance. All rights reserved.
+
+1. DEFINITIONS
+"Software" means the International Finance application, including its server code, web pages, scripts, data files, images and documentation.
+"You" means the person or organisation using the Software.
+
+2. OWNERSHIP
+The Software is owned by International Finance and is protected by copyright and other intellectual-property laws, including the Copyright Act, 1957 (India). No ownership passes to you.
+
+3. LIMITED PERMISSION
+Subject to this Licence, International Finance grants you a non-exclusive, non-transferable, revocable permission to:
+(a) view and use the Software through the International Finance website; and
+(b) read the source files for your own information.
+
+4. RESTRICTIONS
+You must not, without written permission from International Finance:
+(a) copy, reproduce, modify, merge, adapt or create derivative works of the Software;
+(b) distribute, publish, sell, rent, lease or sublicense the Software or any part of it;
+(c) reverse engineer, decompile or disassemble the Software, except where the law allows this despite a contractual ban;
+(d) remove or alter copyright, trademark or other proprietary notices;
+(e) use the name, logo or trademarks of International Finance, or any confusingly similar name, to suggest endorsement, affiliation or professional status;
+(f) use the Software to build a competing service, or to scrape, copy or republish its content in bulk;
+(g) use the Software for unlawful purposes, including tax evasion, forgery or fraud.
+
+5. THIRD-PARTY COMPONENTS
+The Software includes third-party components that remain under their own licences. These include, among others, open-source Python packages (for example FastAPI, Pydantic, Requests and Uvicorn) and JavaScript libraries. Their licence texts apply to those components. Nothing in this Licence restricts your rights under those licences.
+
+6. CONTENT AND DATA
+Tax tables, reference material and official-source links are provided for information. Official texts remain the property of their governments and publishers. International Finance does not claim ownership of government legislation, rules or notifications.
+
+7. NO PROFESSIONAL ADVICE
+The Software provides educational information and estimates only. It is not tax, legal, accounting, investment or financial advice. See the Terms of Use for the full disclaimer.
+
+8. NO WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF ACCURACY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT AND UNINTERRUPTED OPERATION.
+
+9. LIMITATION OF LIABILITY
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, INTERNATIONAL FINANCE IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE LOSS, INCLUDING LOSS OF DATA, PROFIT OR OPPORTUNITY, ARISING FROM YOUR USE OF OR RELIANCE ON THE SOFTWARE. NOTHING IN THIS LICENCE EXCLUDES LIABILITY THAT CANNOT BE EXCLUDED BY LAW, INCLUDING LIABILITY FOR FRAUD OR DEATH OR PERSONAL INJURY CAUSED BY NEGLIGENCE.
+
+10. TERMINATION
+This Licence ends automatically if you breach it. On termination you must stop using the Software and delete any copies you hold.
+
+11. CHANGES
+International Finance may update this Licence. The current version is the one published with the Software.
+
+12. GOVERNING LAW AND DISPUTES
+This Licence is governed by the laws of India. The courts at [CITY], India have exclusive jurisdiction, subject to any mandatory rights you have as a consumer.
+
+13. ENTIRE AGREEMENT
+This Licence, together with the Terms of Use and Privacy Policy, is the entire agreement between you and International Finance about the Software.
+
+Contact: [CONTACT EMAIL]

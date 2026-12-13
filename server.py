@@ -1,4 +1,4 @@
-"""International Finance backend  (FastAPI).
+"""Virtual Finance backend  (FastAPI).
 
 Version 2026.11.28 - "Perfect AI" edition + tax engines + AI tool-calling.
 
@@ -371,7 +371,7 @@ with db() as conn:
 
 
 app = FastAPI(
-    title="International Finance Backend",
+    title="Virtual Finance Backend",
     version=VERSION,
     docs_url=None if PRODUCTION else "/docs",
     redoc_url=None if PRODUCTION else "/redoc",
@@ -565,7 +565,7 @@ def get_user(request: Request):
 def require_user(request: Request):
     user = get_user(request)
     if not user:
-        raise HTTPException(401, "Please sign in to International Finance first.")
+        raise HTTPException(401, "Please sign in to Virtual Finance first.")
     return user
 
 
@@ -968,7 +968,7 @@ def merged_updates() -> dict:
             if x.get("bucket") == bucket:
                 out[bucket].append({
                     "date": x["date"], "title": "🆕 " + x["title"],
-                    "detail": "Auto-detected by the International Finance law watcher. NOT yet verified - open the "
+                    "detail": "Auto-detected by the Virtual Finance law watcher. NOT yet verified - open the "
                               "official notification before relying on it.",
                     "source": x["source"], "url": x["url"], "verified": False})
         out[bucket].sort(key=lambda r: (r.get("date", ""), r.get("verified", False)), reverse=True)
@@ -1076,7 +1076,7 @@ def legal_context(text: str) -> str:
     return "\n\n".join(parts)
 
 
-AI_INSTRUCTIONS = """You are Nivara AI, the educational Indian tax-and-compliance assistant inside International Finance. Today's date is {today} (India). The current tax year is {tax_year}.
+AI_INSTRUCTIONS = """You are Nivara AI, the educational Indian tax-and-compliance assistant inside Virtual Finance. Today's date is {today} (India). The current tax year is {tax_year}.
 
 HOW TO ANSWER
 - Answer the actual question first, in plain language, then give the working. Use short headings or bullets only when they help. Show every calculation step by step with the rupee amounts.
@@ -1098,7 +1098,7 @@ ANSWER STYLE (important)
 - The very last line of every answer must be exactly: NEXT: first follow-up question | second follow-up question | third follow-up question  (each under 9 words, things the user may want to ask next).
 """
 
-STOCKS_AI_INSTRUCTIONS = """You are Stocks AI, an educational market-research assistant inside International Finance. Today's date is {today} (India).
+STOCKS_AI_INSTRUCTIONS = """You are Stocks AI, an educational market-research assistant inside Virtual Finance. Today's date is {today} (India).
 
 REASONING METHOD (follow it for every analysis question)
 1. Restate the question in one line and state what would make the answer different.
@@ -1416,7 +1416,7 @@ def ping():
 
 @app.get("/api")
 def api_root():
-    return {"ok": True, "service": "International Finance API", "version": VERSION, "health": "/api/health", "nivaraAI": ai_status_line()}
+    return {"ok": True, "service": "Virtual Finance API", "version": VERSION, "health": "/api/health", "nivaraAI": ai_status_line()}
 
 
 @app.get("/api/")
@@ -1504,12 +1504,12 @@ def setup_page(request: Request):
         "" if seen else "<div class='d'>This means they were saved in a different Render service, or the service has not been redeployed since you added them.</div>"))
     mode = "Full-page Google account chooser is ON." if (cid_ok and GOOGLE_CLIENT_SECRET) else (
         "Google's small pop-up button will be used." if cid_ok else "Google sign-in is OFF until GOOGLE_CLIENT_ID is set.")
-    page = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>International Finance setup</title>"
+    page = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Virtual Finance setup</title>"
             "<style>body{font-family:Arial,sans-serif;margin:0;background:#f4f7fb;color:#172033}.w{max-width:640px;margin:0 auto;padding:18px}"
             "h1{font-size:24px}.r{display:flex;gap:12px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:10px 0}"
             ".i{font-size:24px}.d{color:#5b6577;font-size:14px;margin-top:3px}input{width:100%%;padding:12px;font-size:15px;border:1px solid #cdd5e1;border-radius:10px;margin:4px 0 12px}"
             ".b{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin-top:16px}</style></head><body><div class='w'>"
-            "<h1>International Finance \u2014 setup check</h1><div style='color:#5b6577'>Version %s \u00b7 %s</div>%s"
+            "<h1>Virtual Finance \u2014 setup check</h1><div style='color:#5b6577'>Version %s \u00b7 %s</div>%s"
             "<div class='b'><b>Paste these two into Google Cloud Console</b> (APIs &amp; Services \u2192 Credentials \u2192 your OAuth client):"
             "<div style='margin-top:10px'>Authorized JavaScript origin</div><input readonly value='%s' onfocus='this.select()'>"
             "<div>Authorized redirect URI</div><input readonly value='%s' onfocus='this.select()'></div>"
@@ -1535,7 +1535,7 @@ def config(request: Request):
 def login_google_user(info: dict):
     """Create/update the account for a verified Google identity and start a session. -> (current user row, session token)"""
     user_id = str(info["sub"])
-    name = str(info.get("name") or "International Finance user")
+    name = str(info.get("name") or "Virtual Finance user")
     email = str(info["email"])
     picture = str(info.get("picture") or "")
     now = int(time.time())
@@ -1564,7 +1564,7 @@ def auth_google(body: GoogleBody, request: Request):
             raise ValueError("Google account is not verified")
         current, token = login_google_user(info)
         response = JSONResponse({
-            "signedIn": True, "email": str(info["email"]), "name": str(info.get("name") or "International Finance user"), "emailVerified": True,
+            "signedIn": True, "email": str(info["email"]), "name": str(info.get("name") or "Virtual Finance user"), "emailVerified": True,
             "profileCompleted": bool(current["profile_completed"]),
             "dateOfBirth": dec(current["date_of_birth"]), "gender": dec(current["gender"]),
             "picture": str(info.get("picture") or ""), "sessionToken": token,
@@ -1749,7 +1749,7 @@ def auth_email_request(body: EmailBody, request: Request):
                      "ON CONFLICT(email_hash) DO UPDATE SET code_hash=excluded.code_hash, expires=excluded.expires, attempts=0, verified_until=0",
                      (_email_hash(email), hashlib.sha256((code + SESSION_SECRET).encode()).hexdigest(), int(time.time()) + 600))
     try:
-        _send_mail(email, "Your International Finance sign-in code", "Your International Finance code is %s\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email." % code)
+        _send_mail(email, "Your Virtual Finance sign-in code", "Your Virtual Finance code is %s\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email." % code)
     except Exception:
         log.exception("Could not send sign-in email")
         raise HTTPException(502, "Could not send the email right now. Please try again.")
@@ -1794,7 +1794,7 @@ def auth_email(body: EmailBody, request: Request):
         verified_now = True
     user_id = "email_" + hashlib.sha256((email + SESSION_SECRET).encode("utf-8")).hexdigest()[:40]
     now = int(time.time())
-    display = email.split("@")[0] or "International Finance user"
+    display = email.split("@")[0] or "Virtual Finance user"
     with db() as conn:
         old = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
         if old:
@@ -3216,7 +3216,7 @@ def world_record(code: str) -> Optional[dict]:
                 "taxAuthority": {"name": "Income Tax Department / CBDT", "url": "https://www.incometax.gov.in"},
                 "accountingBodies": [{"name": "Institute of Chartered Accountants of India (ICAI)", "url": "https://www.icai.org"}],
                 "consumptionTax": "GST",
-                "notes": ["Full International Finance package: calculators, law catalog, ICAI updates, tool-calling Nivara AI."]}
+                "notes": ["Full Virtual Finance package: calculators, law catalog, ICAI updates, tool-calling Nivara AI."]}
     return world_data().get("countries", {}).get(code)
 
 
@@ -3709,7 +3709,7 @@ def api_world_tax_calc(body: WorldTaxRequest, request: Request):
     _calc_gate(request)
     code = body.country.upper()
     if code == "IN":
-        raise HTTPException(400, "India uses the full calculator in the main International Finance app.")
+        raise HTTPException(400, "India uses the full calculator in the main Virtual Finance app.")
     if not world_record(code):
         raise HTTPException(400, "Unknown country code.")
     if body.brackets:
@@ -3876,7 +3876,7 @@ class WorldAIRequest(BaseModel):
     messages: list[AIMessage] = Field(..., min_items=1, max_items=400)
 
 
-WORLD_AI_INSTRUCTIONS = """You are International Finance World, an educational tax-and-accounting assistant. Today's date is {today}. The user is in: {country} ({code}).
+WORLD_AI_INSTRUCTIONS = """You are Virtual Finance World, an educational tax-and-accounting assistant. Today's date is {today}. The user is in: {country} ({code}).
 
 HONESTY RULES (very important)
 - You do NOT have a verified rule database for this country: no checked tax rates, thresholds or deadlines. Explain concepts and the typical process, and for any specific rate, threshold, deadline, form number or penalty say it must be confirmed on the official source (given below). Never invent figures, section numbers or form names.
@@ -4336,7 +4336,7 @@ def _log_rights_request(kind: str, uid: str):
 # MARKETING & GROWTH: SEO pages, sitemap, share/referral, first-party analytics, e-mail reminders, admin dashboard
 # ==========================================================================
 CONTACT_EMAIL = envv("CONTACT_EMAIL", "")
-SITE_NAME = "International Finance"
+SITE_NAME = "Virtual Finance"
 SITE_TAGLINE = "Virtual financial development"
 
 
@@ -4389,7 +4389,7 @@ def seo_country_index(request: Request):
     for rg in ("Asia", "Europe", "Americas", "Africa", "Oceania"):
         if rg in by:
             body += "<h2>%s</h2><div class='pl'>%s</div>" % (rg, "".join("<a href='/tax/%s'>%s</a>" % (slugify(c["name"]), html_escape(c["name"])) for c in by[rg]))
-    return page_shell("Income Tax by Country – Authorities, Tax Years & Free Estimates | International Finance",
+    return page_shell("Income Tax by Country – Authorities, Tax Years & Free Estimates | Virtual Finance",
                       "Income tax guides for %d countries: who collects it, the tax year, accountancy bodies and a free AI tax estimate." % len(lst), body, "/tax", base)
 
 
@@ -4437,7 +4437,7 @@ def seo_country(slug: str, request: Request):
         faqs.append(("What is the tax year in %s?" % name, "The tax year in %s is: %s." % (name, rec.get("taxYear", ""))))
     if bodies:
         faqs.append(("Where can I find an accountant in %s?" % name, "Professional bodies include %s." % ", ".join(b["name"] for b in bodies)))
-    faqs.append(("How can I estimate my tax in %s?" % name, "Use the free International Finance estimator: enter your yearly income and get a step-by-step estimate and an AI explanation. It is a planning estimate - confirm with the official source."))
+    faqs.append(("How can I estimate my tax in %s?" % name, "Use the free Virtual Finance estimator: enter your yearly income and get a step-by-step estimate and an AI explanation. It is a planning estimate - confirm with the official source."))
     body += "<h2>Frequently asked questions</h2>" + "".join("<div class='card'><b>%s</b><div>%s</div></div>" % (html_escape(q), html_escape(a)) for q, a in faqs)
     same = [c for c in world_list() if c["region"] == rec.get("region") and c["code"] != code][:10]
     if same:
@@ -4452,7 +4452,7 @@ def seo_india_home(request: Request):
     body = ("<h1>Income tax in India: calculator, TDS rates, due dates and GST</h1><p>Free AI-powered help for Indian taxpayers: compare the old and new regime, "
             "see TDS rates by section, key due dates and GST slabs.</p><a class='cta' href='%s'>Calculate my India tax &rarr;</a>"
             "<div class='pl'><a href='/india/tds-rates'>TDS rates</a><a href='/india/tax-due-dates'>Due dates</a><a href='/india/gst-rates'>GST slabs</a><a href='/india/tax-limits'>Key limits</a></div>") % html_escape(cta_link("IN", "india-page"))
-    return page_shell("Income Tax in India – Calculator, TDS Rates, Due Dates & GST | International Finance",
+    return page_shell("Income Tax in India – Calculator, TDS Rates, Due Dates & GST | Virtual Finance",
                       "Free India income tax help: old vs new regime calculator, TDS rates by section, ITR and advance-tax due dates, GST slabs and key limits.", body, "/tax/india", base)
 
 
@@ -4468,20 +4468,20 @@ def seo_india_pages(page: str, request: Request):
     if page == "tds-rates":
         rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % tuple(html_escape(r[k]) for k in ("section", "nature", "rate", "threshold")) for r in ref.get("tds", []))
         body = "<h1>TDS rates in India by section</h1><p>Quick table of tax deducted at source rates and thresholds.</p>%s<table><tr><th>Section</th><th>Payment</th><th>Rate</th><th>Threshold</th></tr>%s</table>%s" % (note, rows, cta)
-        return page_shell("TDS Rates in India – Section-wise Table (194C, 194J, 194I…) | International Finance", "Section-wise TDS rates and thresholds in India: 194A, 194C, 194H, 194I, 194J, 194Q and more, in one simple table.", body, "/india/tds-rates", base)
+        return page_shell("TDS Rates in India – Section-wise Table (194C, 194J, 194I…) | Virtual Finance", "Section-wise TDS rates and thresholds in India: 194A, 194C, 194H, 194I, 194J, 194Q and more, in one simple table.", body, "/india/tds-rates", base)
     if page == "tax-due-dates":
         rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % tuple(html_escape(r[k]) for k in ("group", "date", "what")) for r in ref.get("dates", []))
         body = "<h1>Income tax, TDS and GST due dates in India</h1>%s<table><tr><th>Type</th><th>Date</th><th>What</th></tr>%s</table>%s" % (note, rows, cta)
-        return page_shell("Income Tax, TDS & GST Due Dates in India | International Finance", "ITR filing, advance tax, TDS return and GST return due dates in India in one calendar-style table.", body, "/india/tax-due-dates", base)
+        return page_shell("Income Tax, TDS & GST Due Dates in India | Virtual Finance", "ITR filing, advance tax, TDS return and GST return due dates in India in one calendar-style table.", body, "/india/tax-due-dates", base)
     if page == "gst-rates":
         g = ref.get("gst", {})
         rows = "".join("<tr><td>%s</td><td>%s</td></tr>" % (html_escape(x["rate"]), html_escape(x["what"])) for x in g.get("slabs", []))
         body = "<h1>GST rates in India</h1><p>%s</p><table><tr><th>Rate</th><th>Applies to</th></tr>%s</table><div class='n'>%s</div>%s" % (html_escape(g.get("asOf", "")), rows, html_escape(g.get("note", "")), cta)
-        return page_shell("GST Rates in India – Slabs 0%, 5%, 18%, 40% | International Finance", "GST slabs in India after the 2025 rationalisation, with what each rate covers.", body, "/india/gst-rates", base)
+        return page_shell("GST Rates in India – Slabs 0%, 5%, 18%, 40% | Virtual Finance", "GST slabs in India after the 2025 rationalisation, with what each rate covers.", body, "/india/gst-rates", base)
     if page == "tax-limits":
         rows = "".join("<tr><td>%s</td><td>%s</td></tr>" % (html_escape(x["item"]), html_escape(x["value"])) for x in ref.get("limits", []))
         body = "<h1>Key income tax limits in India</h1>%s<table><tr><th>Item</th><th>Limit</th></tr>%s</table>%s" % (note, rows, cta)
-        return page_shell("Key Income Tax Limits in India – 80C, 80D, Rebate, Slabs | International Finance", "Standard deduction, 87A rebate, new-regime slabs, 80C, 80D and other key income tax limits in India.", body, "/india/tax-limits", base)
+        return page_shell("Key Income Tax Limits in India – 80C, 80D, Rebate, Slabs | Virtual Finance", "Standard deduction, 87A rebate, new-regime slabs, 80C, 80D and other key income tax limits in India.", body, "/india/tax-limits", base)
     raise HTTPException(404, "Page not found.")
 
 
@@ -4498,15 +4498,15 @@ def privacy_page(request: Request):
             "<p><b>Security and retention.</b> Saved data is encrypted at rest where encryption is enabled. You can delete saved history and AI memory in the app, or ask us to delete your account.</p>"
             "<p><b>How long we keep data.</b> Account data and saved history stay until you delete them or your account. Sign-in codes expire within minutes. Activity logs are kept up to 90 days.</p>"
             "<p><b>Your rights.</b> You can see, change and delete your data. To delete your account, sign in and use Account → Delete my account, or contact us. We respond within 30 days.</p>"
-            "<p><b>Contact.</b> Questions, complaints or requests about your data: %s.</p><p>International Finance gives educational information only and is not a licensed accountant, tax adviser or lawyer.</p>") % contact
-    return page_shell("Privacy Policy | International Finance", "How International Finance collects, uses and protects your data.", body, "/privacy", base)
+            "<p><b>Contact.</b> Questions, complaints or requests about your data: %s.</p><p>Virtual Finance gives educational information only and is not a licensed accountant, tax adviser or lawyer.</p>") % contact
+    return page_shell("Privacy Policy | Virtual Finance", "How Virtual Finance collects, uses and protects your data.", body, "/privacy", base)
 
 
 @app.get("/terms")
 def terms_page(request: Request):
     base = public_base(request)
     body = ("<h1>Terms of Use</h1>"
-            "<p><b>1. What this service is.</b> International Finance provides general educational information, calculators and planning estimates about tax, "
+            "<p><b>1. What this service is.</b> Virtual Finance provides general educational information, calculators and planning estimates about tax, "
             "accounting and personal finance. It is not tax, legal, accounting, investment or financial advice, and no professional relationship is created by using it.</p>"
             "<p><b>2. Not a licensed professional.</b> We are not a Chartered Accountant, CPA, tax practitioner, lawyer or licensed investment adviser. "
             "The term \"Tax Advisor\" describes this assistant only and is not a professional licence or title.</p>"
@@ -4517,11 +4517,11 @@ def terms_page(request: Request):
             "Investments can lose value. Past results do not predict future results.</p>"
             "<p><b>6. Your responsibilities.</b> Do not share passwords, OTPs, PINs, card numbers or full ID numbers with the service or anyone claiming to represent us. "
             "Use the service lawfully and only for yourself or with permission.</p>"
-            "<p><b>7. Limitation.</b> To the extent permitted by law, the service is provided as is, without warranties, and International Finance is not liable for losses "
+            "<p><b>7. Limitation.</b> To the extent permitted by law, the service is provided as is, without warranties, and Virtual Finance is not liable for losses "
             "arising from reliance on its information. Nothing here excludes liability that cannot lawfully be excluded.</p>"
             "<p><b>8. Changes.</b> We may update these terms. Continued use means you accept the current version.</p>"
             "<p><b>9. Contact.</b> " + html_escape(CONTACT_EMAIL or "the contact details on our website") + ".</p>")
-    return page_shell("Terms of Use | International Finance", "Terms of use for International Finance.", body, "/terms", base)
+    return page_shell("Terms of Use | Virtual Finance", "Terms of use for Virtual Finance.", body, "/terms", base)
 
 
 @app.get("/robots.txt")
@@ -4613,7 +4613,7 @@ def api_subscribe(body: dict, request: Request):
 def api_unsubscribe(token: str = ""):
     with db() as conn:
         conn.execute("DELETE FROM subscribers WHERE token=?", (_tok(token, 40),))
-    return HTMLResponse("<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font-family:Arial;padding:30px'><h2>You are unsubscribed.</h2><p>You will not receive more reminders.</p><a href='/'>Back to International Finance</a>")
+    return HTMLResponse("<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font-family:Arial;padding:30px'><h2>You are unsubscribed.</h2><p>You will not receive more reminders.</p><a href='/'>Back to Virtual Finance</a>")
 
 
 # ---- admin: dashboard JSON, CSV exports, dashboard page ----
@@ -4663,18 +4663,18 @@ def admin_social_posts(request: Request):
     rows = []
     for c in world_list():
         link = "%s/tax/%s?utm_source=social&utm_medium=post&utm_campaign=country-posts" % (base, slugify(c["name"]))
-        rows.append((c["name"], link, "%s Income tax in %s made simple: who collects it, the tax year and a free AI tax estimate. Try it: %s #tax #%s #InternationalFinance" % (
+        rows.append((c["name"], link, "%s Income tax in %s made simple: who collects it, the tax year and a free AI tax estimate. Try it: %s #tax #%s #VirtualFinance" % (
             "".join(chr(127397 + ord(ch)) for ch in c["code"]) if c["code"] != "XK" else "", c["name"], link, re.sub(r"[^A-Za-z]", "", c["name"]))))
     return Response(_csv(rows, ["country", "link", "post"]), media_type="text/csv")
 
 
 @app.get("/admin")
 def admin_page():
-    html = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex'><title>International Finance admin</title>"
+    html = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex'><title>Virtual Finance admin</title>"
             "<style>body{font-family:Arial,sans-serif;margin:0;background:#f4f7fb;color:#172033}.w{max-width:760px;margin:0 auto;padding:16px}input,button{font-size:16px;padding:12px;border-radius:10px;border:1px solid #cdd5e1}"
             "button{background:#1769e0;color:#fff;border:0;font-weight:700;margin:4px 4px 4px 0}.c{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:10px 0}"
             "table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #eee}.big{font-size:26px;font-weight:800;color:#1769e0}</style></head><body><div class='w'>"
-            "<h2>International Finance – growth dashboard</h2><div class='c'><input id='k' type='password' placeholder='Admin key' style='width:100%;box-sizing:border-box'><br>"
+            "<h2>Virtual Finance – growth dashboard</h2><div class='c'><input id='k' type='password' placeholder='Admin key' style='width:100%;box-sizing:border-box'><br>"
             "<button onclick='load()'>Show numbers</button><button onclick='dl(\"subscribers.csv\")'>Download subscribers</button><button onclick='dl(\"social-posts.csv\")'>Download social posts</button>"
             "<div id='e' style='color:#c0392b'></div></div><div id='o'></div></div><script>"
             "const E=s=>String(s==null?'':s).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));"
@@ -4747,8 +4747,8 @@ def index_response(request: Request = None):
         html = html.replace("</body>", WIDGET_TAG + "</body>", 1)
     if "og:title" not in html and "</head>" in html:
         b = public_base(request) if request is not None else ""
-        og = ("<link rel='canonical' href='%s/'><meta property='og:type' content='website'><meta property='og:site_name' content='International Finance'>"
-              "<meta property='og:title' content='International Finance - Your AI Financial Assistant'><meta property='og:description' content='Free AI tax assistant: tax estimates for 190+ countries, file scanner, history and a live AI chat.'>"
+        og = ("<link rel='canonical' href='%s/'><meta property='og:type' content='website'><meta property='og:site_name' content='Virtual Finance'>"
+              "<meta property='og:title' content='Virtual Finance - Your AI Financial Assistant'><meta property='og:description' content='Free AI tax assistant: tax estimates for 190+ countries, file scanner, history and a live AI chat.'>"
               "<meta property='og:url' content='%s/'><meta property='og:image' content='%s/personal-ca-brand.png'><meta name='twitter:card' content='summary_large_image'>") % (b, b, b)
         html = html.replace("</head>", og + "</head>", 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})

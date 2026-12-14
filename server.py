@@ -16,7 +16,7 @@ What changed compared to 2026.09.14
   - Automatic model fallback (Groq models, then optional Gemini).
 * Live market data for Stocks AI (free Yahoo Finance chart feed, no key).
 * Nivara AI is grounded on the installed law catalog + latest law updates.
-* Automatic law-update watcher (Income Tax Dept / CBDT / ICAI) + admin endpoint
+* Automatic law-update watcher (Income Tax Dept / CBDT / professional bodies) + admin endpoint
   to publish human-verified updates the moment a law or rule is notified.
 * Security: the old catch-all route could download server.py, .env and the
   SQLite database. Static serving is now an allow-list.
@@ -117,7 +117,7 @@ def envv(name: str, default: str = "") -> str:
 log = logging.getLogger("personal_ca")
 logging.basicConfig(level=envv("LOG_LEVEL", "INFO"))
 
-VERSION = "2026.12.32"
+VERSION = "2026.12.33"
 RULES_VERSION = "2026.09.14"  # tax-rules package shown in /api/status (unchanged calculator rules)
 TAX_YEAR = "2026-27"
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -742,12 +742,12 @@ AUTO_FILE = DB.parent / "auto_updates.json"
 DEFAULT_UPDATE_SOURCES = [
     {"id": "itd-latest-news", "bucket": "incomeTax", "source": "Income Tax Department", "kind": "html",
      "url": "https://www.incometax.gov.in/iec/foportal/latest-news"},
-    {"id": "icai-dtc", "bucket": "icai", "source": "ICAI Direct Taxes Committee", "kind": "html",
+    {"id": "icai-dtc", "bucket": "icai", "source": "professional accounting body Direct Taxes Committee", "kind": "html",
      "url": "https://www.icai.org/post/direct-taxes-committee"},
     {"id": "news-cbdt", "bucket": "incomeTax", "source": "News report (verify with CBDT)", "kind": "rss",
      "url": "https://news.google.com/rss/search?q=CBDT+notification+OR+%22Income-tax+Act%2C+2025%22+OR+%22Income-tax+Rules%2C+2026%22&hl=en-IN&gl=IN&ceid=IN:en"},
-    {"id": "news-icai", "bucket": "icai", "source": "News report (verify with ICAI)", "kind": "rss",
-     "url": "https://news.google.com/rss/search?q=ICAI+announcement+OR+%22ICAI+notification%22+OR+%22ICAI+exposure+draft%22&hl=en-IN&gl=IN&ceid=IN:en"},
+    {"id": "news-icai", "bucket": "icai", "source": "News report (verify with official source)", "kind": "rss",
+     "url": "https://news.google.com/rss/search?q=announcement+OR+%22professional+notification%22+OR+%22exposure+draft%22&hl=en-IN&gl=IN&ceid=IN:en"},
 ]
 ALLOWED_LINK_HOSTS = (
     "incometax.gov.in", "incometaxindia.gov.in", "icai.org", "indiacode.nic.in",
@@ -1065,13 +1065,13 @@ def legal_context(text: str) -> str:
                     "ss. %s = %s" % (m["sections"], m["topic"]) for m in topics))
             parts.append("Contract-law rules: " + " ".join(ca.get("ai_usage_rules", [])))
 
-    # Always give the newest law/ICAI developments, flagged verified / unverified.
+    # Always give the newest law and professional-body developments, flagged verified / unverified.
     up = merged_updates()
     latest = sorted(up["incomeTax"] + up["icai"], key=lambda r: r.get("date", ""), reverse=True)[:8]
     if latest:
         lines = ["- %s | %s | %s%s" % (x.get("date"), x.get("title"), x.get("source"),
                                        "" if x.get("verified") else " | UNVERIFIED auto-detected") for x in latest]
-        parts.append("LATEST LAW / ICAI DEVELOPMENTS (newest first; last checked %s):\n%s\nWhen you rely on an UNVERIFIED "
+        parts.append("LATEST LAW AND PROFESSIONAL-BODY DEVELOPMENTS (newest first; last checked %s):\n%s\nWhen you rely on an UNVERIFIED "
                      "item, say plainly that it is unverified." % (up.get("lastChecked") or "n/a", "\n".join(lines)))
     return "\n\n".join(parts)
 
@@ -1085,7 +1085,7 @@ HOW TO ANSWER
 - Distinguish clearly between the Income-tax Act, 1961 (and Rules 1962) and the Income-tax Act, 2025 / Rules, 2026 (effective 1 April 2026; Tax Year {tax_year} onwards). Older assessment years continue under the earlier framework as per transition rules.
 - Be honest about certainty. Label statements as: confirmed (from supplied data or installed catalog) / general knowledge (verify) / unverified news. Never invent a section text, rule, form requirement, rate, threshold, due date, circular, notification number or case law. If exact wording is not in front of you, say the official source must be checked.
 - Never promise a refund or a specific saving. Separate legal deductions from planning ideas. Never help evade tax; explain legal options only.
-- Official sources: Income Tax Dept https://www.incometax.gov.in ; Act 2025 https://www.incometax.gov.in/iec/foportal/newdownloads/income-tax-act-2025 ; ICAI https://www.icai.org ; India Code https://www.indiacode.nic.in .
+- Official sources: Income Tax Dept https://www.incometax.gov.in ; Act 2025 https://www.incometax.gov.in/iec/foportal/newdownloads/income-tax-act-2025 ; professional accounting body https://www.icai.org ; India Code https://www.indiacode.nic.in .
 - Never request or repeat passwords, card PINs, UPI PINs, OTPs, API keys or banking credentials. Ask users to mask PAN/Aadhaar/account numbers.
 - You are an educational assistant, not a Chartered Accountant, lawyer, government official or representative. For notices, litigation, large transactions, or when a rule is unclear, recommend a practising CA / advocate - in one line, not as a repeated disclaimer.
 - Reply in the language the user writes in (English, Hindi, Hinglish, etc.).
@@ -1722,6 +1722,19 @@ def _email_hash(email: str) -> str:
     return hashlib.sha256((email.strip().lower() + SESSION_SECRET).encode("utf-8")).hexdigest()
 
 
+def smtp_reason(exc: Exception) -> str:
+    import smtplib
+    if isinstance(exc, smtplib.SMTPAuthenticationError):
+        return "The email server rejected the login. Check SMTP_USER is your full Gmail address and SMTP_PASSWORD is the 16-letter app password (not your normal password)."
+    if isinstance(exc, smtplib.SMTPException):
+        return "The email server refused the message (%s)." % type(exc).__name__
+    if isinstance(exc, OSError):
+        return "Could not reach the email server. Check SMTP_HOST is smtp.gmail.com and SMTP_PORT is 587."
+    if not (SMTP_HOST and SMTP_USER and SMTP_PASSWORD):
+        return "Email is not fully set up: SMTP_HOST, SMTP_USER and SMTP_PASSWORD must all be set in Render."
+    return "Unexpected email error (%s)." % type(exc).__name__
+
+
 def _send_mail(to: str, subject: str, body: str):
     import smtplib
     from email.message import EmailMessage
@@ -1732,6 +1745,20 @@ def _send_mail(to: str, subject: str, body: str):
         smtp.starttls()
         smtp.login(SMTP_USER, SMTP_PASSWORD)
         smtp.send_message(msg)
+
+
+@app.post("/api/admin/test-email")
+def admin_test_email(body: dict, request: Request):
+    """Sends one test email and says exactly what went wrong (X-Admin-Key). Never shows the password."""
+    _require_admin(request)
+    to = str(body.get("to", "")).strip() or SMTP_USER
+    if not EMAIL_OTP:
+        return {"ok": False, "reason": "Email is not set up: SMTP_HOST, SMTP_USER and SMTP_PASSWORD must all be set in Render, then redeploy."}
+    try:
+        _send_mail(to, "Virtual Finance test email", "This is a test. If you can read this, email codes will work.")
+        return {"ok": True, "sentTo": to}
+    except Exception as exc:
+        return {"ok": False, "reason": smtp_reason(exc)}
 
 
 @app.post("/api/auth/email/request")
@@ -1750,9 +1777,9 @@ def auth_email_request(body: EmailBody, request: Request):
                      (_email_hash(email), hashlib.sha256((code + SESSION_SECRET).encode()).hexdigest(), int(time.time()) + 600))
     try:
         _send_mail(email, "Your Virtual Finance sign-in code", "Your Virtual Finance code is %s\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email." % code)
-    except Exception:
+    except Exception as exc:
         log.exception("Could not send sign-in email")
-        raise HTTPException(502, "Could not send the email right now. Please try again.")
+        raise HTTPException(502, smtp_reason(exc))
     return {"sent": True}
 
 
@@ -2337,7 +2364,7 @@ NIVARA_TOOLS = [
     _fn("advance_tax_schedule", "Advance-tax instalments.",
         {"total_tax_liability": _N, "tds_credit": _N, "senior_citizen_no_business_income": {"type": "boolean"}, "presumptive_scheme": {"type": "boolean"}},
         ["total_tax_liability"]),
-    _fn("lookup_law_coverage", "Find which official law/ICAI/contract-law material and latest updates relate to a topic.",
+    _fn("lookup_law_coverage", "Find which official law/professional-body/contract-law material and latest updates relate to a topic.",
         {"topic": {"type": "string"}}, ["topic"]),
 ]
 STOCKS_TOOLS = [
@@ -3151,7 +3178,7 @@ def _require_admin(request: Request):
 
 @app.post("/api/admin/updates")
 def admin_add_update(body: dict, request: Request):
-    """Publish a HUMAN-VERIFIED law/ICAI update instantly. Send header X-Admin-Key.
+    """Publish a HUMAN-VERIFIED law/professional-body update instantly. Send header X-Admin-Key.
 
     JSON: {"bucket":"incomeTax"|"icai","date":"2026-11-26","title":"...","detail":"...",
            "source":"CBDT","url":"https://www.incometax.gov.in/..."}
@@ -3183,7 +3210,7 @@ def admin_refresh(request: Request):
 
 # --------------------------------------------------------------------------
 # WORLD EDITION: country picker data, per-country updates and country-aware AI
-#   India  = full package (calculators, law catalog, ICAI, tools)
+#   India  = full package (calculators, law catalog, professional updates, tools)
 #   curated = official authority / accounting body / tax year / consumption tax (no rates)
 #   directory = country listed; AI gives general guidance + official-source pointers
 # --------------------------------------------------------------------------
@@ -3214,9 +3241,9 @@ def world_record(code: str) -> Optional[dict]:
         return {"code": "IN", "name": "India", "region": "Asia", "tier": "full", "currency": "INR",
                 "taxYear": "1 April - 31 March (Income-tax Act 2025 uses 'tax year' from 1 April 2026)",
                 "taxAuthority": {"name": "Income Tax Department / CBDT", "url": "https://www.incometax.gov.in"},
-                "accountingBodies": [{"name": "Institute of Chartered Accountants of India (ICAI)", "url": "https://www.icai.org"}],
+                "accountingBodies": [{"name": "Institute of Chartered Accountants of India (professional accounting body)", "url": "https://www.icai.org"}],
                 "consumptionTax": "GST",
-                "notes": ["Full Virtual Finance package: calculators, law catalog, ICAI updates, tool-calling Nivara AI."]}
+                "notes": ["Full Virtual Finance package: calculators, law catalog, professional updates, tool-calling Nivara AI."]}
     return world_data().get("countries", {}).get(code)
 
 
@@ -4738,11 +4765,13 @@ WIDGET_TAG = '<script src="/country-layer.js" defer></script>'
 
 
 def index_response(request: Request = None):
-    """Serves index.html byte-for-byte on disk; only the HTTP response gets the world-widget script tag."""
-    path = BASE / "index.html"
-    if not path.exists():
-        raise HTTPException(404, "Website file not found.")
-    html = path.read_text(encoding="utf-8")
+    """The main page. Uses the copy bundled in bundle.py (your original index.html, unchanged) or the file on disk."""
+    html = bundled_text("index.html")
+    if html is None:
+        path = BASE / "index.html"
+        if not path.exists():
+            raise HTTPException(404, "Website file not found.")
+        html = path.read_text(encoding="utf-8")
     if "country-layer.js" not in html and "</body>" in html:
         html = html.replace("</body>", WIDGET_TAG + "</body>", 1)
     if "og:title" not in html and "</head>" in html:
@@ -4798,6 +4827,12 @@ def pwa_install_js():
 
 @app.get("/")
 def home(request: Request):
+    return index_response(request)
+
+
+@app.get("/index.html")
+def home_index_html(request: Request):
+    """The full India app. Same page as '/', so every older link still opens it."""
     return index_response(request)
 
 

@@ -117,7 +117,7 @@ def envv(name: str, default: str = "") -> str:
 log = logging.getLogger("personal_ca")
 logging.basicConfig(level=envv("LOG_LEVEL", "INFO"))
 
-VERSION = "2026.12.31"
+VERSION = "2026.12.32"
 RULES_VERSION = "2026.09.14"  # tax-rules package shown in /api/status (unchanged calculator rules)
 TAX_YEAR = "2026-27"
 IST = timezone(timedelta(hours=5, minutes=30))

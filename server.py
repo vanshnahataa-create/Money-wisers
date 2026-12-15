@@ -117,7 +117,7 @@ def envv(name: str, default: str = "") -> str:
 log = logging.getLogger("personal_ca")
 logging.basicConfig(level=envv("LOG_LEVEL", "INFO"))
 
-VERSION = "2026.12.33"
+VERSION = "2026.12.35"
 RULES_VERSION = "2026.09.14"  # tax-rules package shown in /api/status (unchanged calculator rules)
 TAX_YEAR = "2026-27"
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -4772,6 +4772,8 @@ def index_response(request: Request = None):
         if not path.exists():
             raise HTTPException(404, "Website file not found.")
         html = path.read_text(encoding="utf-8")
+    html = html.replace("<small>powered by Groq AI</small>", "")   # no AI vendor name on screen
+    html = re.sub(r"personal ca", "Virtual Finance", html, flags=re.I)   # head, description, share tags, schema
     if "country-layer.js" not in html and "</body>" in html:
         html = html.replace("</body>", WIDGET_TAG + "</body>", 1)
     if "og:title" not in html and "</head>" in html:

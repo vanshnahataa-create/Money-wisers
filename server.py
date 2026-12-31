@@ -1,10 +1,10 @@
-"""Virtual Finance backend  (FastAPI).
+"""Money Wiser backend  (FastAPI).
 
 Version 2026.11.28 - "Perfect AI" edition + tax engines + AI tool-calling.
 
 What changed compared to 2026.09.14
 -----------------------------------
-* Nivara AI + Stocks AI fixed (see CHANGELOG at the bottom of README_DEPLOY.md):
+* Money Wiser AI + Money Wiser Stocks AI fixed (see CHANGELOG at the bottom of README_DEPLOY.md):
   - AI endpoints no longer die with "Please sign in" when the browser's
     cross-site cookie is blocked / the Render disk was wiped. The page already
     gates the UI, so the server now accepts anonymous AI calls with strict
@@ -14,15 +14,15 @@ What changed compared to 2026.09.14
   - Chat history is no longer rejected after a few turns (old limits were
     5000 chars / 20 messages, but one AI answer alone can be longer).
   - Automatic model fallback (Groq models, then optional Gemini).
-* Live market data for Stocks AI (free Yahoo Finance chart feed, no key).
-* Nivara AI is grounded on the installed law catalog + latest law updates.
+* Live market data for Money Wiser Stocks AI (free Yahoo Finance chart feed, no key).
+* Money Wiser AI is grounded on the installed law catalog + latest law updates.
 * Automatic law-update watcher (Income Tax Dept / CBDT / professional bodies) + admin endpoint
   to publish human-verified updates the moment a law or rule is notified.
 * Security: the old catch-all route could download server.py, .env and the
   SQLite database. Static serving is now an allow-list.
 * CSP no longer blocks the page's inline scripts when served from this server.
 * Server tax engine (both regimes, age bands, 87A + marginal relief, surcharge, cess) feeds exact
-  numbers to Nivara AI; POST /api/tax/estimate; rules updatable via POST /api/admin/rules.
+  numbers to Money Wiser AI; POST /api/tax/estimate; rules updatable via POST /api/admin/rules.
 * Misc: missing `re` import, legal-knowledge path fallback, email sign-in users
   can save their profile, sessions are no longer wiped on every login.
 """
@@ -117,7 +117,7 @@ def envv(name: str, default: str = "") -> str:
 log = logging.getLogger("personal_ca")
 logging.basicConfig(level=envv("LOG_LEVEL", "INFO"))
 
-VERSION = "2026.12.35"
+VERSION = "2026.12.38"
 RULES_VERSION = "2026.09.14"  # tax-rules package shown in /api/status (unchanged calculator rules)
 TAX_YEAR = "2026-27"
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -371,7 +371,7 @@ with db() as conn:
 
 
 app = FastAPI(
-    title="Virtual Finance Backend",
+    title="Money Wiser Backend",
     version=VERSION,
     docs_url=None if PRODUCTION else "/docs",
     redoc_url=None if PRODUCTION else "/redoc",
@@ -565,7 +565,7 @@ def get_user(request: Request):
 def require_user(request: Request):
     user = get_user(request)
     if not user:
-        raise HTTPException(401, "Please sign in to Virtual Finance first.")
+        raise HTTPException(401, "Please sign in to Money Wiser first.")
     return user
 
 
@@ -912,7 +912,7 @@ def ai_selftest():
         except Exception as exc:
             AI_STATE.update(ready=False, checked=True, error=type(exc).__name__)
     AI_STATE["checkedAt"] = datetime.now(IST).strftime("%d %b %Y %H:%M IST")
-    log.info("Nivara AI self-test: %s", "READY" if AI_STATE["ready"] else "NOT READY - " + AI_STATE["error"])
+    log.info("Money Wiser AI self-test: %s", "READY" if AI_STATE["ready"] else "NOT READY - " + AI_STATE["error"])
 
 
 def _ai_selftest_loop():
@@ -927,10 +927,10 @@ def _ai_selftest_loop():
 
 def ai_status_line() -> str:
     if AI_STATE["ready"]:
-        return "\u2705 Nivara AI is ready \u00b7 \u2705 Stocks AI is ready"
+        return "\u2705 Money Wiser AI is ready \u00b7 \u2705 Money Wiser Stocks AI is ready"
     if not AI_STATE["checked"]:
-        return "\u23f3 Nivara AI is starting up (self-test running)"
-    return "\u26a0\ufe0f Nivara AI is not ready: %s" % (AI_STATE["error"] or "unknown error")
+        return "\u23f3 Money Wiser AI is starting up (self-test running)"
+    return "\u26a0\ufe0f Money Wiser AI is not ready: %s" % (AI_STATE["error"] or "unknown error")
 
 
 @app.on_event("startup")
@@ -968,7 +968,7 @@ def merged_updates() -> dict:
             if x.get("bucket") == bucket:
                 out[bucket].append({
                     "date": x["date"], "title": "🆕 " + x["title"],
-                    "detail": "Auto-detected by the Virtual Finance law watcher. NOT yet verified - open the "
+                    "detail": "Auto-detected by the Money Wiser law watcher. NOT yet verified - open the "
                               "official notification before relying on it.",
                     "source": x["source"], "url": x["url"], "verified": False})
         out[bucket].sort(key=lambda r: (r.get("date", ""), r.get("verified", False)), reverse=True)
@@ -1076,7 +1076,7 @@ def legal_context(text: str) -> str:
     return "\n\n".join(parts)
 
 
-AI_INSTRUCTIONS = """You are Nivara AI, the educational Indian tax-and-compliance assistant inside Virtual Finance. Today's date is {today} (India). The current tax year is {tax_year}.
+AI_INSTRUCTIONS = """You are Money Wiser AI, the educational Indian tax-and-compliance assistant inside Money Wiser. Today's date is {today} (India). The current tax year is {tax_year}.
 
 HOW TO ANSWER
 - Answer the actual question first, in plain language, then give the working. Use short headings or bullets only when they help. Show every calculation step by step with the rupee amounts.
@@ -1098,7 +1098,7 @@ ANSWER STYLE (important)
 - The very last line of every answer must be exactly: NEXT: first follow-up question | second follow-up question | third follow-up question  (each under 9 words, things the user may want to ask next).
 """
 
-STOCKS_AI_INSTRUCTIONS = """You are Stocks AI, an educational market-research assistant inside Virtual Finance. Today's date is {today} (India).
+STOCKS_AI_INSTRUCTIONS = """You are Money Wiser Stocks AI, an educational market-research assistant inside Money Wiser. Today's date is {today} (India).
 
 REASONING METHOD (follow it for every analysis question)
 1. Restate the question in one line and state what would make the answer different.
@@ -1189,7 +1189,7 @@ def groq_params(model: str, max_tokens: int) -> dict:
     (otherwise short calls such as the self-test come back empty) and keep reasoning light for speed/free-tier limits."""
     p = {"model": model, "temperature": 0.2}
     if "gpt-oss" in model:
-        effort = getattr(_TLS, "effort", "low")          # "high" for deep analysis (Stocks AI)
+        effort = getattr(_TLS, "effort", "low")          # "high" for deep analysis (Money Wiser Stocks AI)
         p["reasoning_effort"] = effort
         cap = 6000 if effort == "high" else 2500
         p["max_tokens"] = min(max(max_tokens, 700), cap)
@@ -1416,7 +1416,7 @@ def ping():
 
 @app.get("/api")
 def api_root():
-    return {"ok": True, "service": "Virtual Finance API", "version": VERSION, "health": "/api/health", "nivaraAI": ai_status_line()}
+    return {"ok": True, "service": "Money Wiser API", "version": VERSION, "health": "/api/health", "nivaraAI": ai_status_line()}
 
 
 @app.get("/api/")
@@ -1504,12 +1504,12 @@ def setup_page(request: Request):
         "" if seen else "<div class='d'>This means they were saved in a different Render service, or the service has not been redeployed since you added them.</div>"))
     mode = "Full-page Google account chooser is ON." if (cid_ok and GOOGLE_CLIENT_SECRET) else (
         "Google's small pop-up button will be used." if cid_ok else "Google sign-in is OFF until GOOGLE_CLIENT_ID is set.")
-    page = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Virtual Finance setup</title>"
+    page = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Money Wiser setup</title>"
             "<style>body{font-family:Arial,sans-serif;margin:0;background:#f4f7fb;color:#172033}.w{max-width:640px;margin:0 auto;padding:18px}"
             "h1{font-size:24px}.r{display:flex;gap:12px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:10px 0}"
             ".i{font-size:24px}.d{color:#5b6577;font-size:14px;margin-top:3px}input{width:100%%;padding:12px;font-size:15px;border:1px solid #cdd5e1;border-radius:10px;margin:4px 0 12px}"
             ".b{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin-top:16px}</style></head><body><div class='w'>"
-            "<h1>Virtual Finance \u2014 setup check</h1><div style='color:#5b6577'>Version %s \u00b7 %s</div>%s"
+            "<h1>Money Wiser \u2014 setup check</h1><div style='color:#5b6577'>Version %s \u00b7 %s</div>%s"
             "<div class='b'><b>Paste these two into Google Cloud Console</b> (APIs &amp; Services \u2192 Credentials \u2192 your OAuth client):"
             "<div style='margin-top:10px'>Authorized JavaScript origin</div><input readonly value='%s' onfocus='this.select()'>"
             "<div>Authorized redirect URI</div><input readonly value='%s' onfocus='this.select()'></div>"
@@ -1535,7 +1535,7 @@ def config(request: Request):
 def login_google_user(info: dict):
     """Create/update the account for a verified Google identity and start a session. -> (current user row, session token)"""
     user_id = str(info["sub"])
-    name = str(info.get("name") or "Virtual Finance user")
+    name = str(info.get("name") or "Money Wiser user")
     email = str(info["email"])
     picture = str(info.get("picture") or "")
     now = int(time.time())
@@ -1564,7 +1564,7 @@ def auth_google(body: GoogleBody, request: Request):
             raise ValueError("Google account is not verified")
         current, token = login_google_user(info)
         response = JSONResponse({
-            "signedIn": True, "email": str(info["email"]), "name": str(info.get("name") or "Virtual Finance user"), "emailVerified": True,
+            "signedIn": True, "email": str(info["email"]), "name": str(info.get("name") or "Money Wiser user"), "emailVerified": True,
             "profileCompleted": bool(current["profile_completed"]),
             "dateOfBirth": dec(current["date_of_birth"]), "gender": dec(current["gender"]),
             "picture": str(info.get("picture") or ""), "sessionToken": token,
@@ -1755,7 +1755,7 @@ def admin_test_email(body: dict, request: Request):
     if not EMAIL_OTP:
         return {"ok": False, "reason": "Email is not set up: SMTP_HOST, SMTP_USER and SMTP_PASSWORD must all be set in Render, then redeploy."}
     try:
-        _send_mail(to, "Virtual Finance test email", "This is a test. If you can read this, email codes will work.")
+        _send_mail(to, "Money Wiser test email", "This is a test. If you can read this, email codes will work.")
         return {"ok": True, "sentTo": to}
     except Exception as exc:
         return {"ok": False, "reason": smtp_reason(exc)}
@@ -1776,7 +1776,7 @@ def auth_email_request(body: EmailBody, request: Request):
                      "ON CONFLICT(email_hash) DO UPDATE SET code_hash=excluded.code_hash, expires=excluded.expires, attempts=0, verified_until=0",
                      (_email_hash(email), hashlib.sha256((code + SESSION_SECRET).encode()).hexdigest(), int(time.time()) + 600))
     try:
-        _send_mail(email, "Your Virtual Finance sign-in code", "Your Virtual Finance code is %s\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email." % code)
+        _send_mail(email, "Your Money Wiser sign-in code", "Your Money Wiser code is %s\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email." % code)
     except Exception as exc:
         log.exception("Could not send sign-in email")
         raise HTTPException(502, smtp_reason(exc))
@@ -1821,7 +1821,7 @@ def auth_email(body: EmailBody, request: Request):
         verified_now = True
     user_id = "email_" + hashlib.sha256((email + SESSION_SECRET).encode("utf-8")).hexdigest()[:40]
     now = int(time.time())
-    display = email.split("@")[0] or "Virtual Finance user"
+    display = email.split("@")[0] or "Money Wiser user"
     with db() as conn:
         old = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
         if old:
@@ -3082,8 +3082,10 @@ Return ONLY one JSON object:
 
 @app.post("/api/files/analyze")
 def api_files_analyze(body: FileAnalyzeRequest, request: Request):
-    user = require_user(request)
-    if not rate_check("files:" + user["id"], 6, 60) or not rate_check("files-global", 60, 60):
+    """Works with or without sign-in. Files are read in memory, never stored; limited per visitor."""
+    user = get_user(request)
+    who = ("u:" + user["id"]) if user else ("ip:" + client_key(request))
+    if not rate_check("files:" + who, 6 if user else 3, 60) or not rate_check("files-global", 60, 60):
         raise HTTPException(429, "Please wait a minute before scanning more files.")
     code = body.country.upper()
     rec = world_record(code)
@@ -3243,7 +3245,7 @@ def world_record(code: str) -> Optional[dict]:
                 "taxAuthority": {"name": "Income Tax Department / CBDT", "url": "https://www.incometax.gov.in"},
                 "accountingBodies": [{"name": "Institute of Chartered Accountants of India (professional accounting body)", "url": "https://www.icai.org"}],
                 "consumptionTax": "GST",
-                "notes": ["Full Virtual Finance package: calculators, law catalog, professional updates, tool-calling Nivara AI."]}
+                "notes": ["Full Money Wiser package: calculators, law catalog, professional updates, tool-calling Money Wiser AI."]}
     return world_data().get("countries", {}).get(code)
 
 
@@ -3736,7 +3738,7 @@ def api_world_tax_calc(body: WorldTaxRequest, request: Request):
     _calc_gate(request)
     code = body.country.upper()
     if code == "IN":
-        raise HTTPException(400, "India uses the full calculator in the main Virtual Finance app.")
+        raise HTTPException(400, "India uses the full calculator in the main Money Wiser app.")
     if not world_record(code):
         raise HTTPException(400, "Unknown country code.")
     if body.brackets:
@@ -3903,7 +3905,7 @@ class WorldAIRequest(BaseModel):
     messages: list[AIMessage] = Field(..., min_items=1, max_items=400)
 
 
-WORLD_AI_INSTRUCTIONS = """You are Virtual Finance World, an educational tax-and-accounting assistant. Today's date is {today}. The user is in: {country} ({code}).
+WORLD_AI_INSTRUCTIONS = """You are Money Wiser World, an educational tax-and-accounting assistant. Today's date is {today}. The user is in: {country} ({code}).
 
 HONESTY RULES (very important)
 - You do NOT have a verified rule database for this country: no checked tax rates, thresholds or deadlines. Explain concepts and the typical process, and for any specific rate, threshold, deadline, form number or penalty say it must be confirmed on the official source (given below). Never invent figures, section numbers or form names.
@@ -3955,7 +3957,7 @@ def world_ai_chat(body: WorldAIRequest, request: Request):
     rec = world_record(code)
     if not rec:
         raise HTTPException(400, "Unknown country code.")
-    if code == "IN":  # India keeps the full tool-calling Nivara AI
+    if code == "IN":  # India keeps the full tool-calling Money Wiser AI
         res = ai_chat(AIRequest(messages=body.messages, lang=body.lang, context=body.context, memory=body.memory), request)
         last_in = next((m.content for m in reversed(body.messages) if m.role == "user"), "")
         save_world_chat(get_user(request), "IN", last_in, res["reply"])
@@ -4359,12 +4361,75 @@ def _log_rights_request(kind: str, uid: str):
 
 
 
+
+# ==========================================================================
+# SAFE PLUGINS: a fixed list of read-only tools. No plugin can read user data, keys, the database or files,
+# and nothing here can change data. Every call is rate-limited and written to an audit log.
+# ==========================================================================
+PLUGIN_LOG = DB.parent / "plugin_audit.json"
+PLUGIN_DISABLED = set(x.strip() for x in envv("PLUGINS_DISABLED", "").split(",") if x.strip())
+
+
+def _plugin_currency(a: dict) -> dict:
+    return fx_convert(num(a.get("amount"), 1), str(a.get("from", "")), str(a.get("to", "")))
+
+
+def _plugin_income_tax(a: dict) -> dict:
+    r = estimate_tax(num(a.get("income")), int(num(a.get("age"), 30)), True, num(a.get("d80c")), num(a.get("d80d")), num(a.get("nps")), num(a.get("homeLoan")))
+    return {"taxYear": r["taxYear"], "lowerRegime": r["lowerTaxRegime"], "newTax": r["new"]["totalTax"], "oldTax": r["old"]["totalTax"], "disclaimer": r["disclaimer"]}
+
+
+def _plugin_official_page(a: dict) -> dict:
+    return fetch_official_page(str(a.get("country", "")).upper(), str(a.get("url", ""))[:500])
+
+
+PLUGINS = {
+    "currency_convert": {"title": "Currency converter", "permission": "read-only, public exchange rates", "inputs": ["amount", "from", "to"], "run": _plugin_currency},
+    "income_tax_estimate": {"title": "Income tax estimate (India)", "permission": "read-only calculation, no data saved", "inputs": ["income", "age", "d80c", "d80d", "nps", "homeLoan"], "run": _plugin_income_tax},
+    "official_page": {"title": "Read an official tax page", "permission": "read-only, official domains of the country only", "inputs": ["country", "url"], "run": _plugin_official_page},
+}
+
+
+def plugin_audit(entry: dict):
+    with RULES_LOCK:
+        items = _read_json_file(PLUGIN_LOG, {"items": []}).get("items", [])
+        items.insert(0, dict(entry, at=int(time.time())))
+        _write_json_file(PLUGIN_LOG, {"items": items[:500]})
+
+
+@app.get("/api/plugins")
+def api_plugins():
+    return {"plugins": [{"id": k, "title": v["title"], "permission": v["permission"], "inputs": v["inputs"]} for k, v in PLUGINS.items() if k not in PLUGIN_DISABLED]}
+
+
+@app.post("/api/plugins/run")
+def api_plugins_run(body: dict, request: Request):
+    pid = str(body.get("plugin", ""))
+    args = body.get("args") if isinstance(body.get("args"), dict) else {}
+    ip = client_key(request)
+    if pid not in PLUGINS or pid in PLUGIN_DISABLED:
+        plugin_audit({"plugin": pid, "ip": hashlib.sha256(ip.encode()).hexdigest()[:12], "result": "refused"})
+        raise HTTPException(404, "That plugin is not available.")
+    if not rate_check("plugin:" + ip, 30, 60):
+        raise HTTPException(429, "Too many plugin calls. Please wait a minute.")
+    clean = {k: (clean_text(v, 80) if isinstance(v, str) else v) for k, v in args.items() if k in PLUGINS[pid]["inputs"]}
+    try:
+        out = PLUGINS[pid]["run"](clean)
+        plugin_audit({"plugin": pid, "ip": hashlib.sha256(ip.encode()).hexdigest()[:12], "result": "ok"})
+        return {"plugin": pid, "result": out}
+    except HTTPException:
+        raise
+    except Exception:
+        plugin_audit({"plugin": pid, "ip": hashlib.sha256(ip.encode()).hexdigest()[:12], "result": "error"})
+        raise HTTPException(502, "That tool could not finish. Please try again.")
+
+
 # ==========================================================================
 # MARKETING & GROWTH: SEO pages, sitemap, share/referral, first-party analytics, e-mail reminders, admin dashboard
 # ==========================================================================
 CONTACT_EMAIL = envv("CONTACT_EMAIL", "")
-SITE_NAME = "Virtual Finance"
-SITE_TAGLINE = "Virtual financial development"
+SITE_NAME = "Money Wiser"
+SITE_TAGLINE = "Money Wiser"
 
 
 def slugify(name: str) -> str:
@@ -4416,7 +4481,7 @@ def seo_country_index(request: Request):
     for rg in ("Asia", "Europe", "Americas", "Africa", "Oceania"):
         if rg in by:
             body += "<h2>%s</h2><div class='pl'>%s</div>" % (rg, "".join("<a href='/tax/%s'>%s</a>" % (slugify(c["name"]), html_escape(c["name"])) for c in by[rg]))
-    return page_shell("Income Tax by Country – Authorities, Tax Years & Free Estimates | Virtual Finance",
+    return page_shell("Income Tax by Country – Authorities, Tax Years & Free Estimates | Money Wiser",
                       "Income tax guides for %d countries: who collects it, the tax year, accountancy bodies and a free AI tax estimate." % len(lst), body, "/tax", base)
 
 
@@ -4464,7 +4529,7 @@ def seo_country(slug: str, request: Request):
         faqs.append(("What is the tax year in %s?" % name, "The tax year in %s is: %s." % (name, rec.get("taxYear", ""))))
     if bodies:
         faqs.append(("Where can I find an accountant in %s?" % name, "Professional bodies include %s." % ", ".join(b["name"] for b in bodies)))
-    faqs.append(("How can I estimate my tax in %s?" % name, "Use the free Virtual Finance estimator: enter your yearly income and get a step-by-step estimate and an AI explanation. It is a planning estimate - confirm with the official source."))
+    faqs.append(("How can I estimate my tax in %s?" % name, "Use the free Money Wiser estimator: enter your yearly income and get a step-by-step estimate and an AI explanation. It is a planning estimate - confirm with the official source."))
     body += "<h2>Frequently asked questions</h2>" + "".join("<div class='card'><b>%s</b><div>%s</div></div>" % (html_escape(q), html_escape(a)) for q, a in faqs)
     same = [c for c in world_list() if c["region"] == rec.get("region") and c["code"] != code][:10]
     if same:
@@ -4479,7 +4544,7 @@ def seo_india_home(request: Request):
     body = ("<h1>Income tax in India: calculator, TDS rates, due dates and GST</h1><p>Free AI-powered help for Indian taxpayers: compare the old and new regime, "
             "see TDS rates by section, key due dates and GST slabs.</p><a class='cta' href='%s'>Calculate my India tax &rarr;</a>"
             "<div class='pl'><a href='/india/tds-rates'>TDS rates</a><a href='/india/tax-due-dates'>Due dates</a><a href='/india/gst-rates'>GST slabs</a><a href='/india/tax-limits'>Key limits</a></div>") % html_escape(cta_link("IN", "india-page"))
-    return page_shell("Income Tax in India – Calculator, TDS Rates, Due Dates & GST | Virtual Finance",
+    return page_shell("Income Tax in India – Calculator, TDS Rates, Due Dates & GST | Money Wiser",
                       "Free India income tax help: old vs new regime calculator, TDS rates by section, ITR and advance-tax due dates, GST slabs and key limits.", body, "/tax/india", base)
 
 
@@ -4495,20 +4560,20 @@ def seo_india_pages(page: str, request: Request):
     if page == "tds-rates":
         rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % tuple(html_escape(r[k]) for k in ("section", "nature", "rate", "threshold")) for r in ref.get("tds", []))
         body = "<h1>TDS rates in India by section</h1><p>Quick table of tax deducted at source rates and thresholds.</p>%s<table><tr><th>Section</th><th>Payment</th><th>Rate</th><th>Threshold</th></tr>%s</table>%s" % (note, rows, cta)
-        return page_shell("TDS Rates in India – Section-wise Table (194C, 194J, 194I…) | Virtual Finance", "Section-wise TDS rates and thresholds in India: 194A, 194C, 194H, 194I, 194J, 194Q and more, in one simple table.", body, "/india/tds-rates", base)
+        return page_shell("TDS Rates in India – Section-wise Table (194C, 194J, 194I…) | Money Wiser", "Section-wise TDS rates and thresholds in India: 194A, 194C, 194H, 194I, 194J, 194Q and more, in one simple table.", body, "/india/tds-rates", base)
     if page == "tax-due-dates":
         rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % tuple(html_escape(r[k]) for k in ("group", "date", "what")) for r in ref.get("dates", []))
         body = "<h1>Income tax, TDS and GST due dates in India</h1>%s<table><tr><th>Type</th><th>Date</th><th>What</th></tr>%s</table>%s" % (note, rows, cta)
-        return page_shell("Income Tax, TDS & GST Due Dates in India | Virtual Finance", "ITR filing, advance tax, TDS return and GST return due dates in India in one calendar-style table.", body, "/india/tax-due-dates", base)
+        return page_shell("Income Tax, TDS & GST Due Dates in India | Money Wiser", "ITR filing, advance tax, TDS return and GST return due dates in India in one calendar-style table.", body, "/india/tax-due-dates", base)
     if page == "gst-rates":
         g = ref.get("gst", {})
         rows = "".join("<tr><td>%s</td><td>%s</td></tr>" % (html_escape(x["rate"]), html_escape(x["what"])) for x in g.get("slabs", []))
         body = "<h1>GST rates in India</h1><p>%s</p><table><tr><th>Rate</th><th>Applies to</th></tr>%s</table><div class='n'>%s</div>%s" % (html_escape(g.get("asOf", "")), rows, html_escape(g.get("note", "")), cta)
-        return page_shell("GST Rates in India – Slabs 0%, 5%, 18%, 40% | Virtual Finance", "GST slabs in India after the 2025 rationalisation, with what each rate covers.", body, "/india/gst-rates", base)
+        return page_shell("GST Rates in India – Slabs 0%, 5%, 18%, 40% | Money Wiser", "GST slabs in India after the 2025 rationalisation, with what each rate covers.", body, "/india/gst-rates", base)
     if page == "tax-limits":
         rows = "".join("<tr><td>%s</td><td>%s</td></tr>" % (html_escape(x["item"]), html_escape(x["value"])) for x in ref.get("limits", []))
         body = "<h1>Key income tax limits in India</h1>%s<table><tr><th>Item</th><th>Limit</th></tr>%s</table>%s" % (note, rows, cta)
-        return page_shell("Key Income Tax Limits in India – 80C, 80D, Rebate, Slabs | Virtual Finance", "Standard deduction, 87A rebate, new-regime slabs, 80C, 80D and other key income tax limits in India.", body, "/india/tax-limits", base)
+        return page_shell("Key Income Tax Limits in India – 80C, 80D, Rebate, Slabs | Money Wiser", "Standard deduction, 87A rebate, new-regime slabs, 80C, 80D and other key income tax limits in India.", body, "/india/tax-limits", base)
     raise HTTPException(404, "Page not found.")
 
 
@@ -4525,15 +4590,15 @@ def privacy_page(request: Request):
             "<p><b>Security and retention.</b> Saved data is encrypted at rest where encryption is enabled. You can delete saved history and AI memory in the app, or ask us to delete your account.</p>"
             "<p><b>How long we keep data.</b> Account data and saved history stay until you delete them or your account. Sign-in codes expire within minutes. Activity logs are kept up to 90 days.</p>"
             "<p><b>Your rights.</b> You can see, change and delete your data. To delete your account, sign in and use Account → Delete my account, or contact us. We respond within 30 days.</p>"
-            "<p><b>Contact.</b> Questions, complaints or requests about your data: %s.</p><p>Virtual Finance gives educational information only and is not a licensed accountant, tax adviser or lawyer.</p>") % contact
-    return page_shell("Privacy Policy | Virtual Finance", "How Virtual Finance collects, uses and protects your data.", body, "/privacy", base)
+            "<p><b>Contact.</b> Questions, complaints or requests about your data: %s.</p><p>Money Wiser gives educational information only and is not a licensed accountant, tax adviser or lawyer.</p>") % contact
+    return page_shell("Privacy Policy | Money Wiser", "How Money Wiser collects, uses and protects your data.", body, "/privacy", base)
 
 
 @app.get("/terms")
 def terms_page(request: Request):
     base = public_base(request)
     body = ("<h1>Terms of Use</h1>"
-            "<p><b>1. What this service is.</b> Virtual Finance provides general educational information, calculators and planning estimates about tax, "
+            "<p><b>1. What this service is.</b> Money Wiser provides general educational information, calculators and planning estimates about tax, "
             "accounting and personal finance. It is not tax, legal, accounting, investment or financial advice, and no professional relationship is created by using it.</p>"
             "<p><b>2. Not a licensed professional.</b> We are not a Chartered Accountant, CPA, tax practitioner, lawyer or licensed investment adviser. "
             "The term \"Tax Advisor\" describes this assistant only and is not a professional licence or title.</p>"
@@ -4544,11 +4609,11 @@ def terms_page(request: Request):
             "Investments can lose value. Past results do not predict future results.</p>"
             "<p><b>6. Your responsibilities.</b> Do not share passwords, OTPs, PINs, card numbers or full ID numbers with the service or anyone claiming to represent us. "
             "Use the service lawfully and only for yourself or with permission.</p>"
-            "<p><b>7. Limitation.</b> To the extent permitted by law, the service is provided as is, without warranties, and Virtual Finance is not liable for losses "
+            "<p><b>7. Limitation.</b> To the extent permitted by law, the service is provided as is, without warranties, and Money Wiser is not liable for losses "
             "arising from reliance on its information. Nothing here excludes liability that cannot lawfully be excluded.</p>"
             "<p><b>8. Changes.</b> We may update these terms. Continued use means you accept the current version.</p>"
             "<p><b>9. Contact.</b> " + html_escape(CONTACT_EMAIL or "the contact details on our website") + ".</p>")
-    return page_shell("Terms of Use | Virtual Finance", "Terms of use for Virtual Finance.", body, "/terms", base)
+    return page_shell("Terms of Use | Money Wiser", "Terms of use for Money Wiser.", body, "/terms", base)
 
 
 @app.get("/robots.txt")
@@ -4640,7 +4705,7 @@ def api_subscribe(body: dict, request: Request):
 def api_unsubscribe(token: str = ""):
     with db() as conn:
         conn.execute("DELETE FROM subscribers WHERE token=?", (_tok(token, 40),))
-    return HTMLResponse("<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font-family:Arial;padding:30px'><h2>You are unsubscribed.</h2><p>You will not receive more reminders.</p><a href='/'>Back to Virtual Finance</a>")
+    return HTMLResponse("<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><body style='font-family:Arial;padding:30px'><h2>You are unsubscribed.</h2><p>You will not receive more reminders.</p><a href='/'>Back to Money Wiser</a>")
 
 
 # ---- admin: dashboard JSON, CSV exports, dashboard page ----
@@ -4690,18 +4755,18 @@ def admin_social_posts(request: Request):
     rows = []
     for c in world_list():
         link = "%s/tax/%s?utm_source=social&utm_medium=post&utm_campaign=country-posts" % (base, slugify(c["name"]))
-        rows.append((c["name"], link, "%s Income tax in %s made simple: who collects it, the tax year and a free AI tax estimate. Try it: %s #tax #%s #VirtualFinance" % (
+        rows.append((c["name"], link, "%s Income tax in %s made simple: who collects it, the tax year and a free AI tax estimate. Try it: %s #tax #%s #MoneyWiser" % (
             "".join(chr(127397 + ord(ch)) for ch in c["code"]) if c["code"] != "XK" else "", c["name"], link, re.sub(r"[^A-Za-z]", "", c["name"]))))
     return Response(_csv(rows, ["country", "link", "post"]), media_type="text/csv")
 
 
 @app.get("/admin")
 def admin_page():
-    html = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex'><title>Virtual Finance admin</title>"
+    html = ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex'><title>Money Wiser admin</title>"
             "<style>body{font-family:Arial,sans-serif;margin:0;background:#f4f7fb;color:#172033}.w{max-width:760px;margin:0 auto;padding:16px}input,button{font-size:16px;padding:12px;border-radius:10px;border:1px solid #cdd5e1}"
             "button{background:#1769e0;color:#fff;border:0;font-weight:700;margin:4px 4px 4px 0}.c{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:10px 0}"
             "table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #eee}.big{font-size:26px;font-weight:800;color:#1769e0}</style></head><body><div class='w'>"
-            "<h2>Virtual Finance – growth dashboard</h2><div class='c'><input id='k' type='password' placeholder='Admin key' style='width:100%;box-sizing:border-box'><br>"
+            "<h2>Money Wiser – growth dashboard</h2><div class='c'><input id='k' type='password' placeholder='Admin key' style='width:100%;box-sizing:border-box'><br>"
             "<button onclick='load()'>Show numbers</button><button onclick='dl(\"subscribers.csv\")'>Download subscribers</button><button onclick='dl(\"social-posts.csv\")'>Download social posts</button>"
             "<div id='e' style='color:#c0392b'></div></div><div id='o'></div></div><script>"
             "const E=s=>String(s==null?'':s).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));"
@@ -4772,14 +4837,14 @@ def index_response(request: Request = None):
         if not path.exists():
             raise HTTPException(404, "Website file not found.")
         html = path.read_text(encoding="utf-8")
-    html = html.replace("<small>powered by Groq AI</small>", "")   # no AI vendor name on screen
-    html = re.sub(r"personal ca", "Virtual Finance", html, flags=re.I)   # head, description, share tags, schema
+    html = html.replace("", "")   # no AI vendor name on screen
+    html = re.sub(r"personal ca|virtual finance|international finance", "Money Wiser", html, flags=re.I)   # head, description, share tags, schema
     if "country-layer.js" not in html and "</body>" in html:
         html = html.replace("</body>", WIDGET_TAG + "</body>", 1)
     if "og:title" not in html and "</head>" in html:
         b = public_base(request) if request is not None else ""
-        og = ("<link rel='canonical' href='%s/'><meta property='og:type' content='website'><meta property='og:site_name' content='Virtual Finance'>"
-              "<meta property='og:title' content='Virtual Finance - Your AI Financial Assistant'><meta property='og:description' content='Free AI tax assistant: tax estimates for 190+ countries, file scanner, history and a live AI chat.'>"
+        og = ("<link rel='canonical' href='%s/'><meta property='og:type' content='website'><meta property='og:site_name' content='Money Wiser'>"
+              "<meta property='og:title' content='Money Wiser - Your AI Financial Assistant'><meta property='og:description' content='Free AI tax assistant: tax estimates for 190+ countries, file scanner, history and a live AI chat.'>"
               "<meta property='og:url' content='%s/'><meta property='og:image' content='%s/personal-ca-brand.png'><meta name='twitter:card' content='summary_large_image'>") % (b, b, b)
         html = html.replace("</head>", og + "</head>", 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
@@ -4830,6 +4895,15 @@ def pwa_install_js():
 @app.get("/")
 def home(request: Request):
     return index_response(request)
+
+
+@app.get("/start")
+@app.get("/start.html")
+def start_page():
+    text = bundled_text("start.html")
+    if text is None:
+        raise HTTPException(404, "Start page not found.")
+    return HTMLResponse(text, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/index.html")

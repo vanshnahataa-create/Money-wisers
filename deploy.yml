@@ -1,0 +1,42 @@
+name: Check and deploy Money Wiser
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install requirements
+        run: pip install -r requirements.txt
+      - name: Check code and bundle
+        run: python scripts/check.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check front-end scripts
+        run: |
+          node --check web/country-layer.js
+          node --check web/service-worker.js
+          node --check web/pwa-install.js
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Ask Render to deploy (optional)
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "No deploy hook set. Render will deploy by itself (autoDeploy)."
+          else
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK" && echo "Render deploy started."
+          fi
